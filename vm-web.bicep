@@ -10,80 +10,54 @@ var vmNames = [
   'webvm02'
 ]
 
-resource vnet 'Microsoft.Network/virtualNetworks@2023-05-01' existing = {
-  name: vnetName
-}
-
-resource subnet 'Microsoft.Network/virtualNetworks/subnets@2023-05-01' existing = {
-  name: '${vnet.name}/${subnetName}'
-}
-
-resource nics 'Microsoft.Network/networkInterfaces@2023-05-01' = [for vm in vmNames: {
-  name: '${vm}-nic'
-  location: location
-  properties: {
-    ipConfigurations: [
-      {
-        name: 'ipconfig1'
-        properties: {
-          subnet: {
-            id: subnet.id
+resource vms 'Microsoft.Compute/virtualMachines@2023-09-01' = [
+  for vmName in vmNames: {
+    name: vmName
+    location: location
+    properties: {
+      hardwareProfile: {
+        vmSize: 'Standard_B2ms'
+      }
+      osProfile: {
+        computerName: vmName
+        adminUsername: adminUsername
+        adminPassword: adminPassword
+      }
+      storageProfile: {
+        imageReference: {
+          publisher: 'MicrosoftWindowsServer'
+          offer: 'WindowsServer'
+          sku: '2019-Datacenter'
+          version: 'latest'
+        }
+        osDisk: {
+          createOption: 'FromImage'
+        }
+      }
+      networkProfile: {
+        networkInterfaces: [
+          {
+            id: nicResources[vmName].id
           }
-          privateIPAllocationMethod: 'Dynamic'
-        }
+        ]
       }
-    ]
+    }
   }
-}]
+]
 
-resource vms 'Microsoft.Compute/virtualMachines@2023-07-01' = [for (vm, i) in vmNames: {
-  name: vm
-  location: location
-  properties: {
-    hardwareProfile: {
-      vmSize: 'Standard_B2ms'
-    }
-    osProfile: {
-      computerName: vm
-      adminUsername: adminUsername
-      adminPassword: adminPassword
-    }
-    storageProfile: {
-      imageReference: {
-        publisher: 'MicrosoftWindowsServer'
-        offer: 'WindowsServer'
-        sku: '2019-Datacenter'
-        version: 'latest'
-      }
-      osDisk: {
-        createOption: 'FromImage'
-        managedDisk: {
-          storageAccountType: 'Standard_LRS'
-        }
+resource vmExtensions 'Microsoft.Compute/virtualMachines/extensions@2023-09-01' = [
+  for (vm, i) in vms: {
+    parent: vm
+    name: 'install-web-components'
+    location: location
+    properties: {
+      publisher: 'Microsoft.Compute'
+      type: 'CustomScriptExtension'
+      typeHandlerVersion: '1.10'
+      autoUpgradeMinorVersion: true
+      settings: {
+        commandToExecute: powershellCommand
       }
     }
-    networkProfile: {
-      networkInterfaces: [
-        {
-          id: nics[i].id
-        }
-      ]
-    }
   }
-}]
-
-resource vmExtension 'Microsoft.Compute/virtualMachines/extensions@2023-07-01' = [for (vm, i) in vmNames: {
-  name: '${vm}/install-web'
-  location: location
-  properties: {
-    publisher: 'Microsoft.Compute'
-    type: 'CustomScriptExtension'
-    typeHandlerVersion: '1.10'
-    settings: {
-      fileUris: [
-        'https://rantipas@dev.azure.com/rantipas/AgileProject/_git/vnet/vm-web-config.ps1'
-      ]
-      commandToExecute: 'powershell -ExecutionPolicy Unrestricted -File vm-web-config.ps1'
-    }
-  }
-}]
+]

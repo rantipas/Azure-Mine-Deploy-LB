@@ -87,9 +87,9 @@ Start-Process msiexec.exe -ArgumentList '/i WebDeploy.msi /quiet /norestart' -Wa
 '''
 
 resource vmExtensions 'Microsoft.Compute/virtualMachines/extensions@2023-09-01' = [
-  for vm in vms: {
-    parent: vm
+  for (vmName, i) in vmNames: {
     name: 'install-web'
+    parent: vms[i]
     location: location
     properties: {
       publisher: 'Microsoft.Compute'
@@ -102,3 +102,4 @@ resource vmExtensions 'Microsoft.Compute/virtualMachines/extensions@2023-09-01' 
     }
   }
 ]
+

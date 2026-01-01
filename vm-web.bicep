@@ -1,5 +1,4 @@
 param location string = 'uaenorth'
-param resourceGroupName string
 param vnetName string = 'my-vnet'
 param subnetName string = 'subnet-web'
 param adminUsername string

@@ -27,7 +27,7 @@ resource sqlServer 'Microsoft.Sql/servers@2023-05-01-preview' = {
     administratorLogin: sqlAdminUser
     administratorLoginPassword: sqlAdminPassword
     version: '12.0'
-    publicNetworkAccess: 'Disabled' // Security Best Practice: Force traffic through Private Endpoint
+    publicNetworkAccess: 'Enabled' // CHANGED: Must be Enabled for DevOps to connect
   }
 }
 

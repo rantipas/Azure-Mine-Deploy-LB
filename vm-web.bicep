@@ -75,31 +75,3 @@ resource vms 'Microsoft.Compute/virtualMachines@2023-09-01' = [
   }
 ]
 
-var powershellCommand = '''
-powershell -ExecutionPolicy Unrestricted -Command "
-Install-WindowsFeature Web-Server,Web-Asp-Net45,Web-ISAPI-Ext,Web-ISAPI-Filter;
-Enable-WindowsOptionalFeature -Online -FeatureName IIS-ManagementService -All;
-Set-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\WebManagement\\Server -Name EnableRemoteManagement -Value 1;
-Restart-Service WMSVC;
-Invoke-WebRequest https://download.microsoft.com/download/0/1/D/01D06854-CA0C-46F8-BE4E-BCF98B3E1A9C/WebDeploy_amd64_en-US.msi -OutFile WebDeploy.msi;
-Start-Process msiexec.exe -ArgumentList '/i WebDeploy.msi /quiet /norestart' -Wait
-"
-'''
-
-resource vmExtensions 'Microsoft.Compute/virtualMachines/extensions@2023-09-01' = [
-  for (vmName, i) in vmNames: {
-    name: 'install-web'
-    parent: vms[i]
-    location: location
-    properties: {
-      publisher: 'Microsoft.Compute'
-      type: 'CustomScriptExtension'
-      typeHandlerVersion: '1.10'
-      autoUpgradeMinorVersion: true
-      settings: {
-        commandToExecute: powershellCommand
-      }
-    }
-  }
-]
-

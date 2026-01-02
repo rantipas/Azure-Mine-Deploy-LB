@@ -6,7 +6,7 @@ param sqlAdminPassword string
 param databaseName string = 'appdb'
 
 // Network Parameter Names
-param vnetName string = 'appnetwork'
+param vnetName string = 'my-vnet'
 param subnetName string = 'subnet-web'
 
 // 1. Reference Existing VNet and Subnet
